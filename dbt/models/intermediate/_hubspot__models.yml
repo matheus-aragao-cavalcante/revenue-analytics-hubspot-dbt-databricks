@@ -1,0 +1,126 @@
+models:
+  - name: int_deal_observations
+    description: "Non-stale landed deal observations with validity windows for amount and owner."
+    columns:
+      - name: deal_id
+        description: "HubSpot deal ID."
+      - name: amount
+        description: "Amount in the recorded CRM currency."
+      - name: deal_currency_code
+        description: "Recorded CRM currency."
+      - name: hubspot_owner_id
+        description: "Owner on this observation."
+      - name: pipeline
+        description: "Pipeline on this observation."
+      - name: dealstage
+        description: "Stage on this observation."
+      - name: closedate
+        description: "Close date on this observation."
+      - name: archived
+        description: "Deal archive flag on this observation."
+      - name: _extracted_at
+        description: "UTC observation timestamp."
+      - name: previous_closedate
+        description: "Previous accepted observation’s close date."
+      - name: previous_stage
+        description: "Previous accepted observation’s stage."
+      - name: previous_pipeline
+        description: "Previous accepted observation’s pipeline."
+      - name: observed_from
+        description: "Observation start time. The first value is carried back to recorded deal history."
+      - name: observed_until
+        description: "Next observation timestamp, when known."
+  - name: int_deal_stage_intervals
+    description: "Chronological stage intervals preserving skips, backward moves, and reopening."
+    columns:
+      - name: transition_id
+        description: "Stable ID for deal, stage, and entry timestamp."
+        data_tests: [unique, not_null]
+      - name: deal_id
+        description: "HubSpot deal identifier."
+      - name: pipeline_id
+        description: "Current pipeline identifier for resolving stage metadata."
+      - name: stage_id
+        description: "Stage entered."
+      - name: previous_stage_id
+        description: "Stage immediately before this event."
+      - name: source_type
+        description: "CRM revision source or record fallback."
+      - name: entered_at
+        description: "UTC entry time."
+      - name: exited_at
+        description: "UTC exit or archive time. Null for a current interval."
+      - name: days_in_stage
+        description: "Fractional days for completed intervals."
+      - name: is_current
+        description: "Whether no exit has been observed."
+  - name: int_contact_identities
+    description: "Mapping from source contact ID to a canonical ID using normalized email and a stable tie break."
+    columns:
+      - name: contact_id
+        description: "Source contact ID."
+        data_tests: [unique, not_null]
+      - name: canonical_contact_id
+        description: "Preferred active contact ID, then earliest created and lowest ID."
+  - name: int_contact_funnel_milestones
+    description: >-
+      One row per canonical contact with the earliest event across its aliases at each
+      funnel stage or later. Subscriber precedes lead. Other and evangelist are outside
+      the funnel and contribute no milestones.
+    columns:
+      - name: contact_id
+        description: "Canonical contact ID."
+        data_tests: [unique, not_null]
+      - name: lead_at
+        description: "Earliest UTC event at lead, MQL, SQL, opportunity, or customer."
+      - name: mql_at
+        description: "Earliest UTC event at MQL, SQL, opportunity, or customer."
+      - name: sql_at
+        description: "Earliest UTC event at SQL, opportunity, or customer."
+      - name: opportunity_at
+        description: "Earliest UTC event at opportunity or customer."
+      - name: customer_at
+        description: "Earliest UTC customer event."
+  - name: int_deal_attribution
+    description: "One company and first-touch contact per deal, using active canonical contacts and stable association ordering."
+    columns:
+      - name: deal_id
+        description: "HubSpot deal identifier."
+        data_tests: [unique, not_null]
+      - name: company_id
+        description: "Primary company, or a stable fallback among associated companies."
+      - name: contact_id
+        description: "Active canonical contact selected for attribution."
+      - name: original_source
+        description: "Selected contact’s HubSpot original source."
+  - name: int_pipeline_days
+    description: "Opening instants for each UTC date from the first deal through the latest landed deal batch."
+    columns:
+      - name: snapshot_date
+        description: "UTC snapshot date."
+        data_tests: [unique, not_null]
+      - name: opening_at
+        description: "UTC midnight starting the snapshot date."
+  - name: int_pipeline_opening
+    description: "Open pipeline per date, stage, and owner immediately before the UTC date boundary."
+    columns:
+      - name: snapshot_date
+        description: "UTC snapshot date."
+      - name: pipeline_stage_key
+        description: "Stable key for the open stage."
+      - name: owner_id
+        description: "Owner as of the opening boundary."
+      - name: open_deals
+        description: "Count of open deals in this group."
+      - name: pipeline_usd
+        description: "Sum of known USD amounts."
+      - name: weighted_pipeline_usd
+        description: "Sum of USD amounts weighted by stage probability."
+  - name: metricflow_time_spine
+    description: Continuous UTC date spine with configurable inclusive start and end dates.
+    time_spine: {standard_granularity_column: date_day}
+    columns:
+      - name: date_day
+        description: UTC calendar date.
+        granularity: day
+        data_tests: [unique, not_null]

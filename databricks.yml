@@ -1,0 +1,31 @@
+# Declarative Automation Bundles (formerly Databricks Asset Bundles) configuration for revenue_analytics.
+# Deploy before the first UC Volume upload so the raw schema and landing Volume exist:
+#   databricks bundle deploy -t free
+#   databricks bundle run -t free dbt_build
+
+bundle:
+  name: revenue_analytics
+
+include:
+  - resources/*.yml
+
+sync:
+  # dbt/dbt_packages is gitignored; CI/pipeline runs `dbt deps` before `databricks bundle deploy`.
+  include:
+    - dbt/dbt_packages/**
+  # Exclude local profiles.yml so warehouse-mode dbt_task uses the Databricks-generated profile.
+  exclude:
+    - dbt/profiles.yml
+
+variables:
+  warehouse_id:
+    description: "Free Edition SQL warehouse ID (BUNDLE_VAR_warehouse_id)"
+  catalog:
+    default: workspace
+  schema:
+    default: revenue_analytics
+
+targets:
+  # No `mode:` set so resource names stay predictable; host/token come from DATABRICKS_HOST / DATABRICKS_TOKEN.
+  free:
+    default: true

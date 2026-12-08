@@ -1,0 +1,14 @@
+unit_tests:
+  - name: deal_properties_parse_milliseconds_iso_offsets_and_empty_values
+    model: stg_hubspot__deal_versions
+    given:
+      - input: source('hubspot', 'deals')
+        rows:
+          - {deal_id: '1', _batch_id: a, amount: ' 1200.35 ', closedate: '1767225600000'}
+          - {deal_id: '2', _batch_id: a, amount: '  ', closedate: '2026-01-01T00:00:00-03:00'}
+          - {deal_id: '3', _batch_id: a, amount: 'invalid', closedate: ''}
+    expect:
+      rows:
+        - {deal_id: '1', amount: 1200.35, closedate: '2026-01-01 00:00:00'}
+        - {deal_id: '2', amount: null, closedate: '2026-01-01 03:00:00'}
+        - {deal_id: '3', amount: null, closedate: null}

@@ -1,0 +1,39 @@
+name: revenue_analytics
+version: "1.0.0"
+config-version: 2
+profile: revenue_analytics
+require-dbt-version: [">=1.12.0", "<1.13.0"]
+
+flags:
+  require_generic_test_arguments_property: true
+
+clean-targets: [target, dbt_packages]
+
+models:
+  revenue_analytics:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +materialized: table
+
+seeds:
+  revenue_analytics:
+    +schema: seeds
+    seed_quotas:
+      +column_types:
+        owner_id: string
+        quarter_start: date
+        quota_usd: "decimal(18,2)"
+    seed_stage_mapping:
+      +column_types:
+        pipeline_id: string
+        stage_id: string
+        funnel_step: int
+        forecast_category: string
+
+on-run-start:
+  - "{{ set_warehouse_timezone() }}"

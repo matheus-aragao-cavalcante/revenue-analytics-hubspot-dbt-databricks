@@ -1,0 +1,8 @@
+# Top-level development, linting, testing, and SQL static-gate dependencies.
+# Compile cross-platform lockfile with:
+#   uv pip compile --universal --python-version 3.12 requirements-dev.in -o requirements-dev.txt
+
+pytest>=8.0.0
+responses>=0.25.0
+ruff>=0.7.0
+sqlglot

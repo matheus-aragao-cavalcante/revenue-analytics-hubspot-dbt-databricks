@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "revenue-analytics-hubspot-dbt-databricks"
+version = "0.1.0"
+description = "Open-source HubSpot CRM revenue analytics engineering stack with Python ingestion, dbt Core 1.12, MetricFlow, DuckDB, and Databricks Free Edition."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.12"
+authors = [
+    { name = "Matheus Aragão Cavalcante" },
+]
+
+[tool.setuptools.packages.find]
+include = ["ingestion*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+exclude = [
+    ".venv",
+    "data",
+    "dbt/target",
+    "dbt/dbt_packages",
+    "dbt/logs",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/dbx_offline_compile.py" = ["E501"]
+"scripts/check_databricks_sql.py" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"

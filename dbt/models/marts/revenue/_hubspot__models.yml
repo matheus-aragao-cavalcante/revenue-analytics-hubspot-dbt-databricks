@@ -1,0 +1,119 @@
+models:
+  - name: fct_funnel_monthly
+    description: >-
+      Lifecycle counts and conversion rates for active canonical contacts by creation
+      month. A contact reaches a stage at its earliest event at that stage or a later
+      funnel stage. Milestones sharing a timestamp contribute zero elapsed days.
+    columns:
+      - name: cohort_month
+        description: "UTC month the canonical contact was created."
+        data_tests: [unique, not_null]
+      - name: contacts_created
+        description: "Active canonical contacts in the cohort."
+      - name: leads
+        description: "Contacts that reached lead or a later funnel stage."
+      - name: mqls
+        description: "Contacts that reached MQL or a later funnel stage."
+      - name: sqls
+        description: "Contacts that reached SQL or a later funnel stage."
+      - name: opportunities
+        description: "Contacts that reached opportunity or customer."
+      - name: customers
+        description: "Contacts with an observed customer event."
+      - name: median_days_lead_to_mql
+        description: "Median elapsed days from lead to MQL."
+      - name: median_days_mql_to_sql
+        description: "Median elapsed days from MQL to SQL."
+      - name: median_days_sql_to_opportunity
+        description: "Median elapsed days from SQL to opportunity."
+      - name: median_days_opportunity_to_customer
+        description: "Median elapsed days from opportunity to customer."
+      - name: lead_to_mql_rate
+        description: "MQLs divided by leads."
+      - name: mql_to_sql_rate
+        description: "SQLs divided by MQLs."
+      - name: sql_to_opportunity_rate
+        description: "Opportunities divided by SQLs."
+      - name: opportunity_to_customer_rate
+        description: "Customers divided by opportunities."
+      - name: lead_to_customer_rate
+        description: "Customers divided by leads."
+  - name: fct_sales_performance_quarterly
+    description: Quarterly owner scorecard with bookings, quota, coverage, win rate, and sales velocity.
+    config:
+      contract: {enforced: true}
+    semantic_model: {enabled: true}
+    agg_time_dimension: quarter_start
+    columns:
+      - name: owner_quarter_key
+        description: "Stable key for owner and calendar quarter, including unassigned."
+        data_type: "string"
+        entity: {type: primary, name: owner_quarter}
+        constraints: [{type: not_null}]
+        data_tests: [unique, not_null]
+      - name: owner_id
+        description: "Owner identifier, nullable for unassigned activity."
+        data_type: "string"
+        entity: {type: foreign, name: owner}
+        data_tests: [{relationships: {arguments: {to: "ref('dim_owners')", field: owner_id}}}]
+      - name: quarter_start
+        description: "First UTC date of the calendar quarter."
+        data_type: "date"
+        dimension: {type: time}
+        granularity: quarter
+      - name: opportunities
+        description: "Deals in this owner and reporting quarter with a classified outcome, including open deals."
+        data_type: "bigint"
+      - name: won_deals
+        description: "Won deal count."
+        data_type: "bigint"
+      - name: lost_deals
+        description: "Lost deal count."
+        data_type: "bigint"
+      - name: bookings_usd
+        description: "Won USD amount."
+        data_type: "decimal(18,2)"
+      - name: quota_usd
+        description: "Seeded quota for this owner and quarter, when available."
+        data_type: "decimal(18,2)"
+      - name: quota_attainment
+        description: "Bookings divided by quota."
+        data_type: "double"
+      - name: win_rate
+        description: "Wins divided by wins plus losses."
+        data_type: "double"
+      - name: avg_deal_size_usd
+        description: "Mean known USD amount among won deals."
+        data_type: "double"
+      - name: avg_sales_cycle_days
+        description: "Mean elapsed time among won deals."
+        data_type: "double"
+      - name: opening_pipeline_usd
+        description: "USD pipeline at the opening of the quarter."
+        data_type: "decimal(18,2)"
+      - name: pipeline_coverage
+        description: "Opening pipeline divided by quota."
+        data_type: "double"
+      - name: sales_velocity_usd_per_day
+        description: "Opportunities times win rate times average won deal size divided by average won cycle days."
+        data_type: "double"
+    metrics:
+      - name: quota_bookings
+        label: Bookings for owners with quota
+        type: simple
+        agg: sum
+        expr: "case when quota_usd is not null then bookings_usd else 0 end"
+      - {name: sales_quota, label: Sales quota, type: simple, agg: sum, expr: quota_usd}
+metrics:
+  - name: win_rate
+    label: Win rate
+    description: Won deals divided by won plus lost deals, attributed to close date.
+    type: ratio
+    numerator: won_deal_count
+    denominator: closed_deal_count
+  - name: quota_attainment
+    label: Quota attainment
+    description: Quarterly bookings for assigned quotas divided by the corresponding quotas.
+    type: ratio
+    numerator: quota_bookings
+    denominator: sales_quota

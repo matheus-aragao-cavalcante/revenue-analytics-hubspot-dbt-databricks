@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Lint, Test, dbt Build (DuckDB) & Offline Databricks Gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "requirements*.txt"
+
+      - name: Install locked dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Validate Databricks bundle YAML and paths
+        run: |
+          python - <<'PY'
+          import pathlib
+          import yaml
+
+          bundle = yaml.safe_load(pathlib.Path("databricks.yml").read_text(encoding="utf-8"))
+          res = yaml.safe_load(pathlib.Path("resources/revenue_analytics.yml").read_text(encoding="utf-8"))
+          assert bundle["bundle"]["name"] == "revenue_analytics"
+          assert "free" in bundle["targets"]
+          task = res["resources"]["jobs"]["dbt_build"]["tasks"][0]["dbt_task"]
+          project_dir = (pathlib.Path("resources/revenue_analytics.yml").parent / task["project_directory"]).resolve()
+          assert project_dir.is_dir(), f"Missing dbt project_directory: {project_dir}"
+          assert pathlib.Path("dbt/profiles.yml").is_file()
+          print("Bundle YAML valid; project_directory =", project_dir)
+          PY
+
+      - name: Lint with Ruff
+        run: ruff check .
+
+      - name: Run ingestion test suite
+        run: pytest -q
+
+      - name: Generate deterministic synthetic HubSpot landing data
+        run: python -m ingestion synth
+
+      - name: Install dbt packages
+        working-directory: dbt
+        run: dbt deps
+
+      - name: Parse gate (Databricks target, zero deprecations)
+        working-directory: dbt
+        run: >
+          dbt parse --target databricks --no-partial-parse
+          --show-all-deprecations
+          --warn-error-options '{"error": ["Deprecations"]}'
+
+      - name: Parse gate (CI DuckDB target, zero deprecations)
+        working-directory: dbt
+        run: >
+          dbt parse --target ci --no-partial-parse
+          --show-all-deprecations
+          --warn-error-options '{"error": ["Deprecations"]}'
+
+      - name: Stage landing, seed, empty run, and build (DuckDB CI target)
+        working-directory: dbt
+        env:
+          LANDING_DIR: ${{ github.workspace }}/data/landing
+        run: |
+          dbt run-operation stage_landing --target ci
+          dbt seed --target ci
+          dbt run --empty --target ci
+          dbt build --target ci
+
+      - name: Validate MetricFlow semantic layer
+        working-directory: dbt
+        env:
+          DBT_PROFILES_DIR: "."
+          DBT_TARGET: ci
+        run: |
+          mf validate-configs
+          mf query --metrics bookings,win_rate,quota_attainment --group-by metric_time__quarter
+
+      - name: Generate dbt documentation
+        working-directory: dbt
+        run: dbt docs generate --target ci
+
+      - name: Offline Databricks compile and SQL static gate
+        run: |
+          python scripts/dbx_offline_compile.py \
+            --project-dir dbt \
+            --profiles-dir dbt \
+            --target databricks \
+            --target-path "${{ github.workspace }}/dbt/target/databricks"
+          python scripts/check_databricks_sql.py dbt/target/databricks/compiled
+
+      - name: Upload dbt docs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-docs
+          path: |
+            dbt/target/index.html
+            dbt/target/manifest.json
+            dbt/target/catalog.json
+            dbt/target/graph_summary.json
+            dbt/target/run_results.json
+          if-no-files-found: error
+
+      - name: Non-blocking dbt v2 parser check (dbt-oss)
+        working-directory: dbt
+        continue-on-error: true
+        run: dbt parse --target ci --use-v2-parser

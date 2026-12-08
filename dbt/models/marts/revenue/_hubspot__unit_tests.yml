@@ -1,0 +1,38 @@
+unit_tests:
+  - name: win_rate_excludes_open_archived_and_unclassified_deals
+    model: fct_sales_performance_quarterly
+    given:
+      - input: ref('fct_deals')
+        rows:
+          - {owner_id: '101', reporting_date: '2026-01-02', is_won: true, is_lost: false, is_open: false, amount_usd: 100, sales_cycle_days: 10}
+          - {owner_id: '101', reporting_date: '2026-01-02', is_won: false, is_lost: true, is_open: false, amount_usd: 900}
+          - {owner_id: '101', reporting_date: '2026-01-02', is_won: false, is_lost: false, is_open: true, amount_usd: 250}
+          - {owner_id: '101', reporting_date: '2026-01-02', is_won: false, is_lost: false, is_open: false, amount_usd: 500}
+          - {owner_id: '102', reporting_date: '2026-01-02', is_won: false, is_lost: false, is_open: true, amount_usd: 250}
+      - input: ref('int_pipeline_opening')
+        rows: []
+      - input: ref('seed_quotas')
+        rows: []
+    expect:
+      rows:
+        - {owner_id: '101', quarter_start: '2026-01-01', opportunities: 3, won_deals: 1, lost_deals: 1, win_rate: 0.5}
+        - {owner_id: '102', quarter_start: '2026-01-01', opportunities: 1, won_deals: 0, lost_deals: 0, win_rate: null}
+  - name: velocity_uses_won_size_and_cycle_with_quarter_opening_coverage
+    model: fct_sales_performance_quarterly
+    given:
+      - input: ref('fct_deals')
+        rows:
+          - {owner_id: '101', reporting_date: '2026-01-09', is_won: true, is_lost: false, is_open: false, amount_usd: 100, sales_cycle_days: 10}
+          - {owner_id: '101', reporting_date: '2026-02-02', is_won: true, is_lost: false, is_open: false, amount_usd: 300, sales_cycle_days: 30}
+          - {owner_id: '101', reporting_date: '2026-03-01', is_won: false, is_lost: true, is_open: false, amount_usd: 999, sales_cycle_days: 99}
+          - {owner_id: '101', reporting_date: '2026-03-02', is_won: false, is_lost: true, is_open: false, amount_usd: 999, sales_cycle_days: 99}
+      - input: ref('int_pipeline_opening')
+        rows:
+          - {owner_id: '101', snapshot_date: '2026-01-01', pipeline_usd: 800}
+          - {owner_id: '101', snapshot_date: '2026-01-02', pipeline_usd: 9999}
+      - input: ref('seed_quotas')
+        rows:
+          - {owner_id: '101', quarter_start: '2026-01-01', quota_usd: 400}
+    expect:
+      rows:
+        - {owner_id: '101', opportunities: 4, win_rate: 0.5, bookings_usd: 400, quota_attainment: 1.0, avg_deal_size_usd: 200, avg_sales_cycle_days: 20, pipeline_coverage: 2.0, sales_velocity_usd_per_day: 20}

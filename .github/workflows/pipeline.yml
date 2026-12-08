@@ -1,0 +1,97 @@
+name: Pipeline (HubSpot to Databricks Free Edition)
+
+on:
+  workflow_dispatch:
+    inputs:
+      full_refresh:
+        description: "Pass --full-refresh (ephemeral runners do not persist watermark state, so each run already extracts from the beginning; effective once state is persisted)"
+        required: false
+        type: boolean
+        default: false
+  # Optional weekly schedule (uncomment after verifying Free Edition quota and 90-day PAT expiry).
+  # Trigger the three portfolio repos sequentially to stay within Free Edition's single 2X-Small warehouse
+  # and 5-concurrent-task limits:
+  # schedule:
+  #   - cron: "0 6 * * 1"
+
+concurrency:
+  group: revenue-analytics-pipeline
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  extract_and_build:
+    name: Deploy Bundle, Extract HubSpot, Upload to Volume & Run dbt Job
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      BUNDLE_VAR_warehouse_id: ${{ vars.DATABRICKS_WAREHOUSE_ID }}
+      DATABRICKS_CATALOG: ${{ vars.DATABRICKS_CATALOG || 'workspace' }}
+      DATABRICKS_SCHEMA: ${{ vars.DATABRICKS_SCHEMA || 'revenue_analytics' }}
+      BUNDLE_VAR_catalog: ${{ vars.DATABRICKS_CATALOG || 'workspace' }}
+      BUNDLE_VAR_schema: ${{ vars.DATABRICKS_SCHEMA || 'revenue_analytics' }}
+      HUBSPOT_API_VERSION: "2026-09"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify required secrets and variables
+        env:
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          HUBSPOT_ACCESS_TOKEN: ${{ secrets.HUBSPOT_ACCESS_TOKEN }}
+        run: |
+          missing=0
+          for name in DATABRICKS_HOST DATABRICKS_TOKEN BUNDLE_VAR_warehouse_id HUBSPOT_ACCESS_TOKEN; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required secret or variable: ${name}"
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "requirements.txt"
+
+      - name: Install runtime dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Install dbt packages for bundle sync
+        working-directory: dbt
+        run: dbt deps
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@1bca69a5e7bb003a1e8185ee32366bf05d3acbad  # v1.30.0
+
+      - name: Deploy Declarative Automation Bundle (creates raw schema & landing Volume)
+        env:
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        run: databricks bundle deploy -t free
+
+      - name: Extract from HubSpot CRM 2026-09 API
+        env:
+          HUBSPOT_ACCESS_TOKEN: ${{ secrets.HUBSPOT_ACCESS_TOKEN }}
+        run: |
+          if [ "${{ inputs.full_refresh }}" = "true" ]; then
+            python -m ingestion extract --backend local --full-refresh
+          else
+            python -m ingestion extract --backend local
+          fi
+
+      - name: Upload Parquet batches to Unity Catalog Volume
+        env:
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        run: python -m ingestion upload
+
+      - name: Run Databricks Lakeflow Job (stage_landing + dbt build)
+        env:
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        run: databricks bundle run -t free dbt_build

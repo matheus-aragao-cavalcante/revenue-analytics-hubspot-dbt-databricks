@@ -1,0 +1,34 @@
+sources:
+  - name: hubspot
+    description: Immutable Parquet-backed HubSpot CRM extracts for Quillfield Software.
+    schema: "{{ target.schema }}_raw"
+    config:
+      loaded_at_field: _extracted_at
+      freshness:
+        warn_after: {count: 24, period: hour}
+        error_after: {count: 48, period: hour}
+    tables:
+      - name: owners
+        description: "HubSpot owners and their latest team assignments, including archived reps."
+      - name: pipeline_stages
+        description: "HubSpot pipeline and stage definitions with probabilities and outcome flags."
+      - name: property_definitions
+        description: "Latest complete property option catalog per HubSpot object."
+      - name: companies
+        description: "Latest company record per HubSpot ID, including archive state."
+      - name: contacts
+        description: "Latest contact record per HubSpot ID with normalized email and enum values."
+      - name: deals
+        description: "Latest deal record per HubSpot ID with explicitly typed properties."
+      - name: deal_stage_history
+        description: "Distinct observed deal-stage revisions across all landed batches."
+      - name: contact_lifecycle_history
+        description: "Distinct lifecycle events by source contact ID across landed batches."
+      - name: deal_company_associations
+        description: "Company associations from each deal’s latest active extraction."
+      - name: deal_contact_associations
+        description: "Contact associations from each deal’s latest active extraction."
+      - name: calls
+        description: "Latest call record with UTC activity timestamp and millisecond duration."
+      - name: meetings
+        description: "Latest meeting record with UTC activity and scheduled timestamps."

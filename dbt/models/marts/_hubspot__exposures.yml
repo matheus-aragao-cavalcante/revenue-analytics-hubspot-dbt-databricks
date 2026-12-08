@@ -1,0 +1,15 @@
+exposures:
+  - name: revenue_cockpit
+    label: Revenue Cockpit
+    type: dashboard
+    maturity: low
+    description: Planned Databricks AI/BI dashboard for deal movement, forecast, performance, and contact conversion.
+    depends_on:
+      - ref('fct_deals')
+      - ref('fct_deal_stage_transitions')
+      - ref('fct_pipeline_daily')
+      - ref('fct_sales_activities')
+      - ref('fct_funnel_monthly')
+      - ref('fct_sales_performance_quarterly')
+    owner:
+      name: Matheus Aragão Cavalcante

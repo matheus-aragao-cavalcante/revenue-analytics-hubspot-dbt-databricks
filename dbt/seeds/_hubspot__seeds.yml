@@ -1,0 +1,34 @@
+seeds:
+  - name: seed_quotas
+    description: Fictional quarterly USD sales targets for the 14 active synthetic owners.
+    data_tests:
+      - {dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [owner_id, quarter_start]}}}
+    columns:
+      - name: owner_id
+        description: HubSpot owner with a fictional quota.
+        data_tests: [not_null, {relationships: {arguments: {to: "ref('dim_owners')", field: owner_id}}}]
+      - name: quarter_start
+        description: First UTC date of the quota quarter.
+        data_tests: [not_null]
+      - name: quota_usd
+        description: Fictional sales target in USD.
+        data_tests: [not_null]
+  - name: seed_stage_mapping
+    description: Fictional sales funnel ordering and forecast groups for the two demo pipelines.
+    data_tests:
+      - {dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [pipeline_id, stage_id]}}}
+    columns:
+      - name: pipeline_id
+        description: HubSpot deal pipeline identifier.
+        data_tests: [not_null]
+      - name: stage_id
+        description: HubSpot stage identifier within this pipeline.
+        data_tests: [not_null]
+      - name: funnel_step
+        description: Business stage order within the pipeline.
+        data_tests: [not_null]
+      - name: forecast_category
+        description: Quillfield forecast category.
+        data_tests:
+          - accepted_values:
+              arguments: {values: [pipeline, best_case, commit, closed_won, closed_lost]}

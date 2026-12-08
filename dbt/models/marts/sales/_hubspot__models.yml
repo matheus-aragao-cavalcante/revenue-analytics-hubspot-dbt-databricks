@@ -1,0 +1,316 @@
+models:
+  - name: dim_owners
+    description: "Current HubSpot owner profiles, including archived reps and primary team."
+    semantic_model: {enabled: true}
+    columns:
+      - name: owner_id
+        description: "HubSpot owner identifier."
+        entity: {type: primary, name: owner}
+        data_tests: [unique, not_null]
+      - name: email
+        description: "Normalized owner email."
+        data_tests: [unique]
+      - name: first_name
+        description: "Owner given name."
+      - name: last_name
+        description: "Owner surname."
+      - name: user_id
+        description: "HubSpot user identifier. Can be null for archived owners."
+      - name: team_id
+        description: "Primary team identifier."
+        dimension: {type: categorical}
+      - name: team_name
+        description: "Primary team display name."
+        dimension: {type: categorical}
+      - name: archived
+        description: "Owner is archived."
+      - name: created_at
+        description: "CRM creation timestamp."
+      - name: updated_at
+        description: "Last CRM update timestamp."
+  - name: dim_companies
+    description: "Current HubSpot company profiles with typed revenue and a retained archive flag."
+    columns:
+      - name: company_id
+        description: "HubSpot company identifier."
+        data_tests: [unique, not_null]
+      - name: company_name
+        description: "Company display name."
+      - name: domain
+        description: "Normalized web domain."
+      - name: industry
+        description: "CRM industry."
+      - name: country
+        description: "CRM country."
+      - name: city
+        description: "CRM city."
+      - name: annual_revenue
+        description: "Typed CRM annual revenue."
+      - name: employee_count
+        description: "CRM headcount."
+      - name: lifecycle_stage
+        description: "CRM lifecycle stage."
+      - name: owner_id
+        description: "Assigned HubSpot owner."
+        data_tests: [{relationships: {arguments: {to: "ref('dim_owners')", field: owner_id}}}]
+      - name: created_at
+        description: "UTC CRM creation timestamp."
+      - name: archived
+        description: "Company is archived."
+      - name: archived_at
+        description: "UTC archive timestamp."
+  - name: dim_contacts
+    description: "One canonical HubSpot contact per normalized nonblank email, with blank emails kept by source ID."
+    columns:
+      - name: contact_id
+        description: "Canonical HubSpot contact identifier."
+        data_tests: [unique, not_null]
+      - name: email
+        description: "Trimmed lowercase contact email."
+        data_tests: [unique]
+      - name: first_name
+        description: "Contact given name."
+      - name: last_name
+        description: "Contact surname."
+      - name: job_title
+        description: "CRM job title."
+      - name: lifecycle_stage
+        description: "Latest CRM lifecycle stage."
+      - name: lead_status
+        description: "Latest CRM lead status."
+      - name: original_source
+        description: "Contact original marketing source."
+      - name: owner_id
+        description: "Assigned HubSpot owner."
+        data_tests: [{relationships: {arguments: {to: "ref('dim_owners')", field: owner_id}}}]
+      - name: company_id
+        description: "Contact’s primary CRM company."
+        data_tests: [{relationships: {arguments: {to: "ref('dim_companies')", field: company_id}}}]
+      - name: created_at
+        description: "UTC creation timestamp of the canonical record."
+      - name: archived
+        description: "Canonical record is archived."
+  - name: dim_pipeline_stages
+    description: "Current pipeline stage metadata and optional fictional forecast category."
+    columns:
+      - name: pipeline_stage_key
+        description: "Stable key for pipeline and stage."
+        data_tests: [unique, not_null]
+      - name: pipeline_id
+        description: "HubSpot pipeline identifier."
+      - name: pipeline_label
+        description: "Pipeline display label."
+      - name: pipeline_display_order
+        description: "Pipeline UI order."
+      - name: stage_id
+        description: "Stage identifier within the pipeline."
+      - name: stage_label
+        description: "Stage display label."
+      - name: stage_display_order
+        description: "Stage UI order."
+      - name: probability
+        description: "Probability as a fraction between zero and one."
+      - name: is_closed
+        description: "Stage is a terminal outcome."
+      - name: is_won
+        description: "Stage is a terminal win."
+      - name: pipeline_archived
+        description: "Pipeline is archived."
+      - name: stage_archived
+        description: "Stage is archived."
+      - name: funnel_step
+        description: "Seeded funnel step."
+      - name: forecast_category
+        description: "Seeded sales forecast category."
+  - name: fct_deal_stage_transitions
+    description: "One row per deal stage entry with its interval, previous stage, and move classifications."
+    columns:
+      - name: transition_id
+        description: "Stable key for the stage event."
+        data_tests: [unique, not_null]
+      - name: deal_id
+        description: "HubSpot deal identifier."
+        data_tests: [{relationships: {arguments: {to: "ref('fct_deals')", field: deal_id}}}]
+      - name: pipeline_id
+        description: "Current pipeline used to resolve stage metadata."
+      - name: stage_id
+        description: "Stage entered."
+      - name: pipeline_stage_key
+        description: "Pipeline and stage dimension key."
+        data_tests: [{relationships: {arguments: {to: "ref('dim_pipeline_stages')", field: pipeline_stage_key}}}]
+      - name: previous_stage_id
+        description: "Previous observed stage."
+      - name: source_type
+        description: "CRM revision source or record fallback."
+      - name: entered_at
+        description: "UTC stage entry time."
+      - name: exited_at
+        description: "UTC stage exit time."
+      - name: days_in_stage
+        description: "Fractional days in a completed interval."
+      - name: is_current
+        description: "Interval has no exit."
+      - name: is_reopened
+        description: "Moved from a terminal to an open stage, when known."
+      - name: is_backward_move
+        description: "Moved between open stages in reverse display order, when known."
+  - name: fct_sales_activities
+    description: "Calls and meetings by current activity owner and UTC Monday-start week."
+    columns:
+      - name: owner_week_key
+        description: "Stable key for owner and week."
+        data_tests: [unique, not_null]
+      - name: owner_id
+        description: "Activity owner."
+        data_tests: [{relationships: {arguments: {to: "ref('dim_owners')", field: owner_id}}}]
+      - name: week_start
+        description: "Monday of the activity week."
+      - name: calls
+        description: "Number of active call records."
+      - name: meetings
+        description: "Number of active meeting records."
+      - name: completed_calls
+        description: "Number of completed calls."
+      - name: completed_meetings
+        description: "Number of completed meetings."
+      - name: call_seconds
+        description: "Total known call duration in seconds."
+  - name: fct_deals
+    description: One row per CRM deal, with current outcome, attribution, monetary values, and observed close-date slips.
+    config:
+      contract: {enforced: true}
+    semantic_model: {enabled: true}
+    agg_time_dimension: reporting_date
+    columns:
+      - name: deal_id
+        description: "HubSpot deal identifier."
+        data_type: "string"
+        entity: {type: primary, name: deal}
+        constraints: [{type: not_null}]
+        data_tests: [unique, not_null]
+      - name: deal_name
+        description: "Deal title."
+        data_type: "string"
+      - name: pipeline_id
+        description: "Current pipeline identifier."
+        data_type: "string"
+        dimension: {type: categorical}
+      - name: stage_id
+        description: "Current deal stage identifier."
+        data_type: "string"
+      - name: pipeline_stage_key
+        description: "Current pipeline and stage key."
+        data_type: "string"
+        data_tests: [{relationships: {arguments: {to: "ref('dim_pipeline_stages')", field: pipeline_stage_key}}}]
+      - name: deal_type
+        description: "HubSpot business type."
+        data_type: "string"
+      - name: currency_code
+        description: "CRM deal currency."
+        data_type: "string"
+      - name: amount_usd
+        description: "Typed deal amount for USD records."
+        data_type: "decimal(18,2)"
+      - name: company_id
+        description: "Associated company, preferring the HubSpot primary association."
+        data_type: "string"
+        data_tests: [{relationships: {arguments: {to: "ref('dim_companies')", field: company_id}}}]
+      - name: contact_id
+        description: "Canonical contact selected for first-touch attribution."
+        data_type: "string"
+        data_tests: [{relationships: {arguments: {to: "ref('dim_contacts')", field: contact_id}}}]
+      - name: original_source
+        description: "Original marketing source of the attributed contact."
+        data_type: "string"
+        dimension: {type: categorical}
+      - name: owner_id
+        description: "Latest deal owner."
+        data_type: "string"
+        entity: {type: foreign, name: owner}
+        data_tests: [{relationships: {arguments: {to: "ref('dim_owners')", field: owner_id}}}]
+      - name: team_name
+        description: "Current team for the latest owner."
+        data_type: "string"
+        dimension: {type: categorical}
+      - name: created_at
+        description: "Deal creation timestamp in UTC."
+        data_type: "timestamp"
+      - name: closed_at
+        description: "Effective UTC close timestamp for a currently closed deal (CRM closedate, falling back to current stage entry time, then updated_at)."
+        data_type: "timestamp"
+      - name: expected_close_at
+        description: "Reported close target for a currently open deal."
+        data_type: "timestamp"
+      - name: reporting_date
+        description: "Effective close date for closed deals (using the closed_at fallback when closedate is null) and creation date for open deals."
+        data_type: "date"
+        dimension: {type: time}
+        granularity: day
+      - name: is_won
+        description: "Active deal in a won stage."
+        data_type: "boolean"
+      - name: is_lost
+        description: "Active deal in a lost stage."
+        data_type: "boolean"
+      - name: is_open
+        description: "Active deal in an open stage."
+        data_type: "boolean"
+      - name: archived
+        description: "Latest record is soft deleted."
+        data_type: "boolean"
+      - name: archived_at
+        description: "CRM archive timestamp in UTC."
+        data_type: "timestamp"
+      - name: sales_cycle_days
+        description: "Elapsed days from creation to effective close timestamp for closed deals."
+        data_type: "double"
+      - name: slipped_count
+        description: "Observed positive close-date edits made while the deal remained open."
+        data_type: "bigint"
+      - name: row_fingerprint
+        description: "Fingerprint of the business columns used to refresh changed incremental rows."
+        data_type: "string"
+    metrics:
+      - name: bookings
+        label: Bookings
+        description: USD amount booked on current active won deals by close date.
+        type: simple
+        agg: sum
+        expr: "case when is_won then coalesce(amount_usd, 0) else 0 end"
+      - {name: won_deal_count, label: Won deals, type: simple, agg: sum, expr: "case when is_won then 1 else 0 end"}
+      - {name: closed_deal_count, label: Closed deals, type: simple, agg: sum, expr: "case when is_won or is_lost then 1 else 0 end"}
+      - name: avg_sales_cycle_days
+        label: Average sales cycle days
+        description: Mean elapsed days from creation to close among current active won deals.
+        type: simple
+        agg: average
+        expr: "case when is_won then sales_cycle_days end"
+  - name: fct_pipeline_daily
+    description: Open pipeline by UTC opening date and current stage, including zero rows for open stages.
+    semantic_model: {enabled: true}
+    agg_time_dimension: snapshot_date
+    columns:
+      - {name: pipeline_day_key, description: Stable key for date and stage., entity: {type: primary, name: pipeline_day}, data_tests: [unique, not_null]}
+      - {name: snapshot_date, description: UTC date of the opening pipeline balance., granularity: day, dimension: {type: time}}
+      - {name: pipeline_stage_key, description: Key for the pipeline stage., data_tests: [{relationships: {arguments: {to: "ref('dim_pipeline_stages')", field: pipeline_stage_key}}}]}
+      - {name: pipeline_id, description: HubSpot pipeline identifier., dimension: {type: categorical}}
+      - {name: pipeline_label, description: HubSpot pipeline display label.}
+      - {name: stage_id, description: Open stage identifier., dimension: {type: categorical}}
+      - {name: stage_label, description: Open stage display label.}
+      - {name: forecast_category, description: Seeded forecast category., dimension: {type: categorical}}
+      - {name: open_deals, description: Number of open deals at the date boundary.}
+      - {name: pipeline_usd, description: Known USD pipeline balance.}
+      - {name: weighted_pipeline_usd, description: USD pipeline balance multiplied by stage probability.}
+    metrics:
+      - name: pipeline_amount
+        label: Open pipeline
+        type: simple
+        agg: sum
+        expr: pipeline_usd
+        non_additive_dimension: {name: snapshot_date, window_agg: max}
+      - name: weighted_pipeline
+        label: Weighted pipeline
+        type: simple
+        agg: sum
+        expr: weighted_pipeline_usd
+        non_additive_dimension: {name: snapshot_date, window_agg: max}

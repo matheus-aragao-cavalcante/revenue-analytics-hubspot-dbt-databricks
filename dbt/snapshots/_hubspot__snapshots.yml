@@ -1,0 +1,22 @@
+snapshots:
+  - name: snap_deals
+    description: Observed changes to deal stage, amount, close date, owner, and archive state.
+    relation: ref('stg_hubspot__deals')
+    config:
+      schema: snapshots
+      unique_key: deal_id
+      strategy: check
+      check_cols: [dealstage, amount, closedate, hubspot_owner_id, archived]
+      hard_deletes: ignore
+      dbt_valid_to_current: "cast('9999-12-31' as timestamp)"
+    columns:
+      - name: dbt_scd_id
+        description: Stable identifier of one observed version.
+        data_tests: [unique, not_null]
+      - name: deal_id
+        description: HubSpot deal identifier.
+        data_tests: [not_null]
+      - name: dbt_valid_from
+        description: UTC timestamp at which dbt observed the version.
+      - name: dbt_valid_to
+        description: Superseding observation time or the configured end-of-time sentinel.

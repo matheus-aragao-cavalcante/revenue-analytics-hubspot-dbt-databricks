@@ -1,0 +1,32 @@
+# Local data, watermarks, and DuckDB databases
+data/
+*.duckdb
+*.duckdb.wal
+
+# Python virtual environments and caches
+.venv/
+.uv-cache/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# dbt artifacts and installed packages
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

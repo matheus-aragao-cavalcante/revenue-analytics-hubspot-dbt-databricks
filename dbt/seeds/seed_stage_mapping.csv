@@ -1,0 +1,14 @@
+pipeline_id,stage_id,funnel_step,forecast_category
+default,appointmentscheduled,1,pipeline
+default,qualifiedtobuy,2,pipeline
+default,presentationscheduled,3,best_case
+default,decisionmakerboughtin,4,best_case
+default,contractsent,5,commit
+default,closedwon,6,closed_won
+default,closedlost,6,closed_lost
+renewals_expansion,renewal_upcoming,1,pipeline
+renewals_expansion,expansion_discovery,2,pipeline
+renewals_expansion,proposal_shared,3,best_case
+renewals_expansion,renewal_negotiation,4,commit
+renewals_expansion,renewal_closedwon,5,closed_won
+renewals_expansion,renewal_closedlost,5,closed_lost

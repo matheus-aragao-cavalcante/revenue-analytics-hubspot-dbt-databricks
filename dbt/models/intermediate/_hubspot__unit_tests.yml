@@ -1,0 +1,108 @@
+unit_tests:
+  - name: intervals_preserve_backward_moves_and_reopenings
+    model: int_deal_stage_intervals
+    given:
+      - input: ref('stg_hubspot__deals')
+        rows:
+          - {deal_id: '1', pipeline: default, dealstage: qualified, archived: false, created_at: '2026-01-01 00:00:00'}
+      - input: ref('stg_hubspot__deal_stage_history')
+        rows:
+          - {deal_id: '1', stage: qualified, entered_at: '2026-01-01 00:00:00'}
+          - {deal_id: '1', stage: contract, entered_at: '2026-01-02 00:00:00'}
+          - {deal_id: '1', stage: qualified, entered_at: '2026-01-04 00:00:00'}
+          - {deal_id: '1', stage: lost, entered_at: '2026-01-07 00:00:00'}
+          - {deal_id: '1', stage: qualified, entered_at: '2026-01-08 00:00:00'}
+    expect:
+      rows:
+        - {deal_id: '1', stage_id: qualified, previous_stage_id: null, exited_at: '2026-01-02 00:00:00', days_in_stage: 1.0, is_current: false}
+        - {deal_id: '1', stage_id: contract, previous_stage_id: qualified, exited_at: '2026-01-04 00:00:00', days_in_stage: 2.0, is_current: false}
+        - {deal_id: '1', stage_id: qualified, previous_stage_id: contract, exited_at: '2026-01-07 00:00:00', days_in_stage: 3.0, is_current: false}
+        - {deal_id: '1', stage_id: lost, previous_stage_id: qualified, exited_at: '2026-01-08 00:00:00', days_in_stage: 1.0, is_current: false}
+        - {deal_id: '1', stage_id: qualified, previous_stage_id: lost, exited_at: null, days_in_stage: null, is_current: true}
+  - name: lifecycle_uses_first_eligible_event_across_contact_aliases
+    model: int_contact_funnel_milestones
+    description: >-
+      A later funnel stage fills skipped milestones at its event timestamp.
+      Regressions preserve earlier milestones, and aliases share one history.
+    given:
+      - input: ref('int_contact_identities')
+        rows:
+          - {contact_id: '1', canonical_contact_id: '1'}
+          - {contact_id: '2', canonical_contact_id: '1'}
+          - {contact_id: '3', canonical_contact_id: '3'}
+          - {contact_id: '4', canonical_contact_id: '4'}
+          - {contact_id: '5', canonical_contact_id: '5'}
+          - {contact_id: '6', canonical_contact_id: '6'}
+      - input: ref('stg_hubspot__contact_lifecycle_history')
+        rows:
+          - {contact_id: '2', lifecyclestage: marketingqualifiedlead, entered_at: '2026-01-01 00:00:00'}
+          - {contact_id: '1', lifecyclestage: lead, entered_at: '2026-01-02 00:00:00'}
+          - {contact_id: '2', lifecyclestage: marketingqualifiedlead, entered_at: '2026-01-04 00:00:00'}
+          - {contact_id: '1', lifecyclestage: lead, entered_at: '2026-01-05 00:00:00'}
+          - {contact_id: '2', lifecyclestage: salesqualifiedlead, entered_at: '2026-01-05 00:00:00'}
+          - {contact_id: '3', lifecyclestage: customer, entered_at: '2026-01-06 00:00:00'}
+          - {contact_id: '4', lifecyclestage: lead, entered_at: '2026-01-02 00:00:00'}
+          - {contact_id: '4', lifecyclestage: salesqualifiedlead, entered_at: '2026-01-03 00:00:00'}
+          - {contact_id: '4', lifecyclestage: lead, entered_at: '2026-01-04 00:00:00'}
+          - {contact_id: '4', lifecyclestage: marketingqualifiedlead, entered_at: '2026-01-05 00:00:00'}
+          - {contact_id: '4', lifecyclestage: opportunity, entered_at: '2026-01-07 00:00:00'}
+          - {contact_id: '5', lifecyclestage: subscriber, entered_at: '2026-01-01 00:00:00'}
+          - {contact_id: '5', lifecyclestage: other, entered_at: '2026-01-02 00:00:00'}
+          - {contact_id: '5', lifecyclestage: evangelist, entered_at: '2026-01-03 00:00:00'}
+    expect:
+      rows:
+        - contact_id: '1'
+          lead_at: '2026-01-01 00:00:00'
+          mql_at: '2026-01-01 00:00:00'
+          sql_at: '2026-01-05 00:00:00'
+          opportunity_at: null
+          customer_at: null
+        - contact_id: '3'
+          lead_at: '2026-01-06 00:00:00'
+          mql_at: '2026-01-06 00:00:00'
+          sql_at: '2026-01-06 00:00:00'
+          opportunity_at: '2026-01-06 00:00:00'
+          customer_at: '2026-01-06 00:00:00'
+        - contact_id: '4'
+          lead_at: '2026-01-02 00:00:00'
+          mql_at: '2026-01-03 00:00:00'
+          sql_at: '2026-01-03 00:00:00'
+          opportunity_at: '2026-01-07 00:00:00'
+          customer_at: null
+        - {contact_id: '5', lead_at: null, mql_at: null, sql_at: null, opportunity_at: null, customer_at: null}
+        - {contact_id: '6', lead_at: null, mql_at: null, sql_at: null, opportunity_at: null, customer_at: null}
+  - name: opening_pipeline_respects_midnight_and_known_amount
+    model: int_pipeline_opening
+    given:
+      - input: ref('int_pipeline_days')
+        rows:
+          - {snapshot_date: '2026-01-01', opening_at: '2026-01-01 00:00:00'}
+          - {snapshot_date: '2026-01-02', opening_at: '2026-01-02 00:00:00'}
+      - input: ref('int_deal_stage_intervals')
+        rows:
+          - {deal_id: '1', pipeline_id: default, stage_id: initial, entered_at: '2025-12-31 00:00:00', exited_at: '2026-01-02 00:00:00'}
+          - {deal_id: '1', pipeline_id: default, stage_id: lost, entered_at: '2026-01-02 00:00:00'}
+      - input: ref('dim_pipeline_stages')
+        rows:
+          - {pipeline_stage_key: initial_key, pipeline_id: default, stage_id: initial, probability: 0.5, is_closed: false}
+          - {pipeline_stage_key: lost_key, pipeline_id: default, stage_id: lost, probability: 0.0, is_closed: true}
+      - input: ref('int_deal_observations')
+        rows:
+          - {deal_id: '1', hubspot_owner_id: '101', amount: 100, deal_currency_code: USD, archived: false, observed_until: '2026-01-01 19:00:00'}
+          - {deal_id: '1', hubspot_owner_id: '102', amount: 160, deal_currency_code: USD, archived: false, observed_from: '2026-01-01 19:00:00'}
+    expect:
+      rows:
+        - {snapshot_date: '2026-01-01', pipeline_stage_key: initial_key, owner_id: '101', open_deals: 1, pipeline_usd: 100, weighted_pipeline_usd: 50}
+        - {snapshot_date: '2026-01-02', pipeline_stage_key: initial_key, owner_id: '102', open_deals: 1, pipeline_usd: 160, weighted_pipeline_usd: 80}
+  - name: observations_keep_null_updated_at_and_drop_stale_versions
+    model: int_deal_observations
+    given:
+      - input: ref('stg_hubspot__deal_versions')
+        rows:
+          - {deal_id: '1', updated_at: '2026-01-01 00:00:00', _extracted_at: '2026-01-02 00:00:00', _batch_id: 'b1'}
+          - {deal_id: '1', updated_at: null, _extracted_at: '2026-01-03 00:00:00', _batch_id: 'b2'}
+          - {deal_id: '1', updated_at: '2026-01-01 00:00:00', _extracted_at: '2026-01-04 00:00:00', _batch_id: 'b3'}
+    expect:
+      rows:
+        - {deal_id: '1', _extracted_at: '2026-01-02 00:00:00', observed_from: null, observed_until: '2026-01-03 00:00:00'}
+        - {deal_id: '1', _extracted_at: '2026-01-03 00:00:00', observed_from: '2026-01-03 00:00:00', observed_until: null}

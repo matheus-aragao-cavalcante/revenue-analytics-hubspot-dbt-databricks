@@ -1,0 +1,587 @@
+models:
+  - name: stg_hubspot__owners
+    description: "HubSpot owners and their latest team assignments, including archived reps."
+    columns:
+      - name: owner_id
+        description: "HubSpot owner identifier."
+        data_tests:
+          - not_null
+          - unique
+      - name: email
+        description: "Lowercase trimmed email address. Blank values are null."
+      - name: first_name
+        description: "HubSpot first name as captured in the landing contract."
+      - name: last_name
+        description: "HubSpot last name as captured in the landing contract."
+      - name: user_id
+        description: "HubSpot user id as captured in the landing contract."
+      - name: team_id
+        description: "HubSpot team id as captured in the landing contract."
+      - name: team_name
+        description: "HubSpot team name as captured in the landing contract."
+      - name: archived
+        description: "Latest observed CRM soft-deletion flag."
+        data_tests:
+          - not_null
+      - name: created_at
+        description: "CRM record creation timestamp in UTC."
+      - name: updated_at
+        description: "CRM record modification timestamp in UTC."
+      - name: _extracted_at
+        description: "UTC timestamp of the Parquet extraction."
+        data_tests:
+          - not_null
+      - name: _batch_id
+        description: "Immutable landing batch identifier."
+        data_tests:
+          - not_null
+  - name: stg_hubspot__pipeline_stages
+    description: "HubSpot pipeline and stage definitions with probabilities and outcome flags."
+    data_tests:
+      - {dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [pipeline_id, stage_id]}}}
+    columns:
+      - name: pipeline_id
+        description: "HubSpot deal pipeline identifier."
+        data_tests:
+          - not_null
+      - name: pipeline_label
+        description: "HubSpot pipeline label as captured in the landing contract."
+        data_tests:
+          - not_null
+      - name: pipeline_display_order
+        description: "HubSpot pipeline display order as captured in the landing contract."
+        data_tests:
+          - not_null
+      - name: pipeline_archived
+        description: "HubSpot pipeline archived as captured in the landing contract."
+        data_tests:
+          - not_null
+      - name: stage_id
+        description: "Stage identifier within a deal pipeline."
+        data_tests:
+          - not_null
+      - name: stage_label
+        description: "HubSpot stage label as captured in the landing contract."
+        data_tests:
+          - not_null
+      - name: stage_display_order
+        description: "HubSpot stage display order as captured in the landing contract."
+        data_tests:
+          - not_null
+      - name: probability
+        description: "Current HubSpot stage probability between zero and one."
+      - name: is_closed
+        description: "Source stage metadata identifies a terminal outcome."
+        data_tests:
+          - not_null
+      - name: is_won
+        description: "Source stage metadata identifies a win."
+        data_tests:
+          - not_null
+      - name: stage_archived
+        description: "HubSpot stage archived as captured in the landing contract."
+        data_tests:
+          - not_null
+      - name: created_at
+        description: "CRM record creation timestamp in UTC."
+      - name: updated_at
+        description: "CRM record modification timestamp in UTC."
+      - name: _extracted_at
+        description: "UTC timestamp of the Parquet extraction."
+        data_tests:
+          - not_null
+      - name: _batch_id
+        description: "Immutable landing batch identifier."
+        data_tests:
+          - not_null
+  - name: stg_hubspot__property_definitions
+    description: "Latest complete property option catalog per HubSpot object."
+    data_tests:
+      - {dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [object_type, property_name, option_value]}}}
+    columns:
+      - name: object_type
+        description: "HubSpot CRM object that owns the property."
+        data_tests:
+          - not_null
+          - {accepted_values: {arguments: {values: [companies, contacts, deals, calls, meetings]}}}
+      - name: property_name
+        description: "HubSpot internal property name."
+        data_tests:
+          - not_null
+      - name: property_label
+        description: "HubSpot property label as captured in the landing contract."
+      - name: property_type
+        description: "HubSpot property type as captured in the landing contract."
+      - name: field_type
+        description: "HubSpot field type as captured in the landing contract."
+      - name: group_name
+        description: "HubSpot group name as captured in the landing contract."
+      - name: option_value
+        description: "Internal option value. Non-enumerations use an empty string."
+        data_tests:
+          - not_null
+      - name: option_label
+        description: "HubSpot option label as captured in the landing contract."
+      - name: option_display_order
+        description: "HubSpot option display order as captured in the landing contract."
+      - name: option_hidden
+        description: "HubSpot option hidden as captured in the landing contract."
+        data_tests:
+          - not_null
+      - name: archived
+        description: "Latest observed CRM soft-deletion flag."
+        data_tests:
+          - not_null
+      - name: _extracted_at
+        description: "UTC timestamp of the Parquet extraction."
+        data_tests:
+          - not_null
+      - name: _batch_id
+        description: "Immutable landing batch identifier."
+        data_tests:
+          - not_null
+  - name: stg_hubspot__companies
+    description: "Latest company record per HubSpot ID, including archive state."
+    columns:
+      - name: company_id
+        description: "HubSpot company identifier."
+        data_tests:
+          - not_null
+          - unique
+      - name: name
+        description: "HubSpot name as captured in the landing contract."
+      - name: domain
+        description: "Lowercase company web domain."
+      - name: industry
+        description: "HubSpot industry as captured in the landing contract."
+      - name: country
+        description: "HubSpot country as captured in the landing contract."
+      - name: city
+        description: "HubSpot city as captured in the landing contract."
+      - name: annualrevenue
+        description: "Typed company annual revenue as recorded in HubSpot."
+      - name: numberofemployees
+        description: "Typed company headcount."
+      - name: lifecyclestage
+        description: "HubSpot lifecycle stage internal value."
+      - name: hubspot_owner_id
+        description: "Assigned HubSpot owner identifier."
+        data_tests:
+          - {relationships: {arguments: {to: "ref('stg_hubspot__owners')", field: owner_id}}}
+      - name: createdate
+        description: "Creation date property parsed to a UTC timestamp."
+      - name: hs_lastmodifieddate
+        description: "Object last-modified cursor parsed to UTC."
+      - name: created_at
+        description: "CRM record creation timestamp in UTC."
+      - name: updated_at
+        description: "CRM record modification timestamp in UTC."
+      - name: archived
+        description: "Latest observed CRM soft-deletion flag."
+        data_tests:
+          - not_null
+      - name: archived_at
+        description: "CRM archive timestamp in UTC when available."
+      - name: _extracted_at
+        description: "UTC timestamp of the Parquet extraction."
+        data_tests:
+          - not_null
+      - name: _batch_id
+        description: "Immutable landing batch identifier."
+        data_tests:
+          - not_null
+  - name: stg_hubspot__contacts
+    description: "Latest contact record per HubSpot ID with normalized email and enum values."
+    columns:
+      - name: contact_id
+        description: "HubSpot contact identifier before email deduplication."
+        data_tests:
+          - not_null
+          - unique
+      - name: email
+        description: "Lowercase trimmed email address. Blank values are null."
+      - name: firstname
+        description: "HubSpot firstname as captured in the landing contract."
+      - name: lastname
+        description: "HubSpot lastname as captured in the landing contract."
+      - name: jobtitle
+        description: "HubSpot jobtitle as captured in the landing contract."
+      - name: lifecyclestage
+        description: "HubSpot lifecycle stage internal value."
+        data_tests:
+          - {landed_enum: {arguments: {object_type: contacts, property_name: lifecyclestage}}}
+      - name: hs_lead_status
+        description: "HubSpot lead status internal value."
+        data_tests:
+          - {landed_enum: {arguments: {object_type: contacts, property_name: hs_lead_status}}}
+      - name: hs_analytics_source
+        description: "Original HubSpot marketing source."
+        data_tests:
+          - {landed_enum: {arguments: {object_type: contacts, property_name: hs_analytics_source}}}
+      - name: hubspot_owner_id
+        description: "Assigned HubSpot owner identifier."
+        data_tests:
+          - {relationships: {arguments: {to: "ref('stg_hubspot__owners')", field: owner_id}}}
+      - name: associatedcompanyid
+        description: "Primary HubSpot company ID stored on the contact."
+        data_tests:
+          - {relationships: {arguments: {to: "ref('stg_hubspot__companies')", field: company_id}}}
+      - name: createdate
+        description: "Creation date property parsed to a UTC timestamp."
+      - name: lastmodifieddate
+        description: "Contact last-modified cursor parsed to UTC."
+      - name: created_at
+        description: "CRM record creation timestamp in UTC."
+      - name: updated_at
+        description: "CRM record modification timestamp in UTC."
+      - name: archived
+        description: "Latest observed CRM soft-deletion flag."
+        data_tests:
+          - not_null
+      - name: archived_at
+        description: "CRM archive timestamp in UTC when available."
+      - name: _extracted_at
+        description: "UTC timestamp of the Parquet extraction."
+        data_tests:
+          - not_null
+      - name: _batch_id
+        description: "Immutable landing batch identifier."
+        data_tests:
+          - not_null
+  - name: stg_hubspot__deals
+    description: "Latest deal record per HubSpot ID with explicitly typed properties."
+    columns:
+      - name: deal_id
+        description: "HubSpot deal identifier."
+        data_tests:
+          - not_null
+          - unique
+      - name: dealname
+        description: "Trimmed deal title."
+      - name: pipeline
+        description: "Current HubSpot pipeline identifier."
+      - name: dealstage
+        description: "Current HubSpot stage identifier."
+      - name: dealtype
+        description: "HubSpot new or existing business type."
+        data_tests:
+          - {landed_enum: {arguments: {object_type: deals, property_name: dealtype}}}
+      - name: amount
+        description: "Deal amount parsed to two decimal places in the recorded currency."
+      - name: deal_currency_code
+        description: "Normalized CRM currency code."
+      - name: closedate
+        description: "CRM actual or expected close date parsed to UTC."
+      - name: createdate
+        description: "Creation date property parsed to a UTC timestamp."
+      - name: hs_lastmodifieddate
+        description: "Object last-modified cursor parsed to UTC."
+      - name: hubspot_owner_id
+        description: "Assigned HubSpot owner identifier."
+        data_tests:
+          - {relationships: {arguments: {to: "ref('stg_hubspot__owners')", field: owner_id}}}
+      - name: hs_closed_lost_reason
+        description: "Reason supplied for a lost deal."
+      - name: created_at
+        description: "CRM record creation timestamp in UTC."
+      - name: updated_at
+        description: "CRM record modification timestamp in UTC."
+      - name: archived
+        description: "Latest observed CRM soft-deletion flag."
+        data_tests:
+          - not_null
+      - name: archived_at
+        description: "CRM archive timestamp in UTC when available."
+      - name: _extracted_at
+        description: "UTC timestamp of the Parquet extraction."
+        data_tests:
+          - not_null
+      - name: _batch_id
+        description: "Immutable landing batch identifier."
+        data_tests:
+          - not_null
+  - name: stg_hubspot__deal_stage_history
+    description: "Distinct observed deal-stage revisions across all landed batches."
+    data_tests:
+      - {dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [deal_id, entered_at, stage]}}}
+    columns:
+      - name: deal_id
+        description: "HubSpot deal identifier."
+        data_tests:
+          - not_null
+          - {relationships: {arguments: {to: "ref('stg_hubspot__deals')", field: deal_id}}}
+      - name: stage
+        description: "HubSpot deal stage entered at this revision."
+        data_tests:
+          - not_null
+      - name: entered_at
+        description: "UTC timestamp when the property assumed the recorded value."
+        data_tests:
+          - not_null
+      - name: source_type
+        description: "Change source reported in the property revision."
+      - name: source_id
+        description: "Identifier of the workflow or integration that changed the value."
+      - name: updated_by_user_id
+        description: "HubSpot user identifier recorded for the property revision."
+      - name: _extracted_at
+        description: "UTC timestamp of the Parquet extraction."
+        data_tests:
+          - not_null
+      - name: _batch_id
+        description: "Immutable landing batch identifier."
+        data_tests:
+          - not_null
+  - name: stg_hubspot__contact_lifecycle_history
+    description: "Distinct lifecycle events by source contact ID across landed batches."
+    data_tests:
+      - {dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [contact_id, entered_at, lifecyclestage]}}}
+    columns:
+      - name: contact_id
+        description: "HubSpot contact identifier before email deduplication."
+        data_tests:
+          - not_null
+          - {relationships: {arguments: {to: "ref('stg_hubspot__contacts')", field: contact_id}}}
+      - name: lifecyclestage
+        description: "HubSpot lifecycle stage internal value."
+        data_tests:
+          - not_null
+      - name: entered_at
+        description: "UTC timestamp when the property assumed the recorded value."
+        data_tests:
+          - not_null
+      - name: source_type
+        description: "Change source reported in the property revision."
+      - name: source_id
+        description: "Identifier of the workflow or integration that changed the value."
+      - name: updated_by_user_id
+        description: "HubSpot user identifier recorded for the property revision."
+      - name: _extracted_at
+        description: "UTC timestamp of the Parquet extraction."
+        data_tests:
+          - not_null
+      - name: _batch_id
+        description: "Immutable landing batch identifier."
+        data_tests:
+          - not_null
+  - name: stg_hubspot__deal_companies
+    description: "Company associations from each deal’s latest active extraction."
+    data_tests:
+      - {dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [deal_id, company_id, type_id]}}}
+    columns:
+      - name: deal_id
+        description: "HubSpot deal identifier."
+        data_tests:
+          - not_null
+          - {relationships: {arguments: {to: "ref('stg_hubspot__deals')", field: deal_id}}}
+      - name: company_id
+        description: "HubSpot company identifier."
+        data_tests:
+          - not_null
+          - {relationships: {arguments: {to: "ref('stg_hubspot__companies')", field: company_id}}}
+      - name: type_id
+        description: "HubSpot association type identifier."
+        data_tests:
+          - not_null
+      - name: label
+        description: "Optional association label."
+      - name: category
+        description: "HubSpot-defined or user-defined association category."
+        data_tests:
+          - not_null
+          - {accepted_values: {arguments: {values: [HUBSPOT_DEFINED, USER_DEFINED]}}}
+      - name: is_primary
+        description: "HubSpot primary deal-to-company association."
+        data_tests:
+          - not_null
+      - name: _extracted_at
+        description: "UTC timestamp of the Parquet extraction."
+        data_tests:
+          - not_null
+      - name: _batch_id
+        description: "Immutable landing batch identifier."
+        data_tests:
+          - not_null
+  - name: stg_hubspot__deal_contacts
+    description: "Contact associations from each deal’s latest active extraction."
+    data_tests:
+      - {dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [deal_id, contact_id, type_id]}}}
+    columns:
+      - name: deal_id
+        description: "HubSpot deal identifier."
+        data_tests:
+          - not_null
+          - {relationships: {arguments: {to: "ref('stg_hubspot__deals')", field: deal_id}}}
+      - name: contact_id
+        description: "HubSpot contact identifier before email deduplication."
+        data_tests:
+          - not_null
+          - {relationships: {arguments: {to: "ref('stg_hubspot__contacts')", field: contact_id}}}
+      - name: type_id
+        description: "HubSpot association type identifier."
+        data_tests:
+          - not_null
+      - name: label
+        description: "Optional association label."
+      - name: category
+        description: "HubSpot-defined or user-defined association category."
+        data_tests:
+          - not_null
+          - {accepted_values: {arguments: {values: [HUBSPOT_DEFINED, USER_DEFINED]}}}
+      - name: _extracted_at
+        description: "UTC timestamp of the Parquet extraction."
+        data_tests:
+          - not_null
+      - name: _batch_id
+        description: "Immutable landing batch identifier."
+        data_tests:
+          - not_null
+  - name: stg_hubspot__calls
+    description: "Latest call record with UTC activity timestamp and millisecond duration."
+    columns:
+      - name: call_id
+        description: "HubSpot call identifier."
+        data_tests:
+          - not_null
+          - unique
+      - name: hs_timestamp
+        description: "CRM engagement timestamp parsed to UTC."
+      - name: hs_call_title
+        description: "HubSpot hs call title as captured in the landing contract."
+      - name: hs_call_direction
+        description: "HubSpot inbound or outbound call direction."
+        data_tests:
+          - {landed_enum: {arguments: {object_type: calls, property_name: hs_call_direction}}}
+      - name: hs_call_disposition
+        description: "HubSpot call disposition identifier."
+        data_tests:
+          # Warn only: HubSpot's Properties API may return empty options for hs_call_disposition
+          # on real portals because call outcomes are configured separately from property options.
+          - landed_enum:
+              arguments: {object_type: calls, property_name: hs_call_disposition}
+              config: {severity: warn}
+      - name: hs_call_duration
+        description: "Call duration in milliseconds."
+      - name: hs_call_status
+        description: "HubSpot call outcome status."
+        data_tests:
+          - {landed_enum: {arguments: {object_type: calls, property_name: hs_call_status}}}
+      - name: hubspot_owner_id
+        description: "Assigned HubSpot owner identifier."
+        data_tests:
+          - {relationships: {arguments: {to: "ref('stg_hubspot__owners')", field: owner_id}}}
+      - name: hs_lastmodifieddate
+        description: "Object last-modified cursor parsed to UTC."
+      - name: created_at
+        description: "CRM record creation timestamp in UTC."
+      - name: updated_at
+        description: "CRM record modification timestamp in UTC."
+      - name: archived
+        description: "Latest observed CRM soft-deletion flag."
+        data_tests:
+          - not_null
+      - name: archived_at
+        description: "CRM archive timestamp in UTC when available."
+      - name: _extracted_at
+        description: "UTC timestamp of the Parquet extraction."
+        data_tests:
+          - not_null
+      - name: _batch_id
+        description: "Immutable landing batch identifier."
+        data_tests:
+          - not_null
+  - name: stg_hubspot__meetings
+    description: "Latest meeting record with UTC activity and scheduled timestamps."
+    columns:
+      - name: meeting_id
+        description: "HubSpot meeting identifier."
+        data_tests:
+          - not_null
+          - unique
+      - name: hs_timestamp
+        description: "CRM engagement timestamp parsed to UTC."
+      - name: hs_meeting_title
+        description: "HubSpot hs meeting title as captured in the landing contract."
+      - name: hs_meeting_outcome
+        description: "HubSpot meeting outcome."
+        data_tests:
+          - {landed_enum: {arguments: {object_type: meetings, property_name: hs_meeting_outcome}}}
+      - name: hs_meeting_start_time
+        description: "Scheduled meeting start timestamp in UTC."
+      - name: hs_meeting_end_time
+        description: "Scheduled meeting end timestamp in UTC."
+      - name: hubspot_owner_id
+        description: "Assigned HubSpot owner identifier."
+        data_tests:
+          - {relationships: {arguments: {to: "ref('stg_hubspot__owners')", field: owner_id}}}
+      - name: hs_lastmodifieddate
+        description: "Object last-modified cursor parsed to UTC."
+      - name: created_at
+        description: "CRM record creation timestamp in UTC."
+      - name: updated_at
+        description: "CRM record modification timestamp in UTC."
+      - name: archived
+        description: "Latest observed CRM soft-deletion flag."
+        data_tests:
+          - not_null
+      - name: archived_at
+        description: "CRM archive timestamp in UTC when available."
+      - name: _extracted_at
+        description: "UTC timestamp of the Parquet extraction."
+        data_tests:
+          - not_null
+      - name: _batch_id
+        description: "Immutable landing batch identifier."
+        data_tests:
+          - not_null
+  - name: stg_hubspot__deal_versions
+    description: "Typed deal records per extraction batch, including overlapping observations."
+    data_tests:
+      - {dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [deal_id, _batch_id]}}}
+    columns:
+      - name: deal_id
+        description: "HubSpot deal identifier."
+        data_tests:
+          - not_null
+      - name: dealname
+        description: "Trimmed deal title."
+      - name: pipeline
+        description: "Current HubSpot pipeline identifier."
+      - name: dealstage
+        description: "Current HubSpot stage identifier."
+      - name: dealtype
+        description: "HubSpot new or existing business type."
+      - name: amount
+        description: "Deal amount parsed to two decimal places in the recorded currency."
+      - name: deal_currency_code
+        description: "Normalized CRM currency code."
+      - name: closedate
+        description: "CRM actual or expected close date parsed to UTC."
+      - name: createdate
+        description: "Creation date property parsed to a UTC timestamp."
+      - name: hs_lastmodifieddate
+        description: "Object last-modified cursor parsed to UTC."
+      - name: hubspot_owner_id
+        description: "Assigned HubSpot owner identifier."
+        data_tests:
+          - {relationships: {arguments: {to: "ref('stg_hubspot__owners')", field: owner_id}}}
+      - name: hs_closed_lost_reason
+        description: "Reason supplied for a lost deal."
+      - name: created_at
+        description: "CRM record creation timestamp in UTC."
+      - name: updated_at
+        description: "CRM record modification timestamp in UTC."
+      - name: archived
+        description: "Latest observed CRM soft-deletion flag."
+        data_tests:
+          - not_null
+      - name: archived_at
+        description: "CRM archive timestamp in UTC when available."
+      - name: _extracted_at
+        description: "UTC timestamp of the Parquet extraction."
+        data_tests:
+          - not_null
+      - name: _batch_id
+        description: "Immutable landing batch identifier."
+        data_tests:
+          - not_null
