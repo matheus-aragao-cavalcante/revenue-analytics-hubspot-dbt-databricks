@@ -1,5 +1,7 @@
 # Revenue Analytics — HubSpot CRM + dbt + Databricks
 
+<p align="center"><img src="docs/assets/dashboard-hero.svg" alt="Revenue Analytics animated banner" width="100%"></p>
+
 Rebuild deal stage history, point-in-time pipeline, lifecycle funnel cohorts, and governed revenue KPIs from HubSpot CRM with **dbt Core 1.12**, DuckDB, and Databricks Free Edition.
 
 [![CI](https://github.com/matheus-aragao-cavalcante/revenue-analytics-hubspot-dbt-databricks/actions/workflows/ci.yml/badge.svg)](https://github.com/matheus-aragao-cavalcante/revenue-analytics-hubspot-dbt-databricks/actions/workflows/ci.yml)
@@ -12,6 +14,14 @@ Rebuild deal stage history, point-in-time pipeline, lifecycle funnel cohorts, an
 ![Animated project overview: source system, lakehouse pipeline, dbt lineage, tests and KPIs](docs/assets/revenue-analytics-hubspot-dbt-databricks-preview.gif)
 
 [1080p MP4](presentation/revenue-analytics-hubspot-dbt-databricks.mp4) · [Poster PNG](presentation/revenue-analytics-hubspot-dbt-databricks-poster.png) · [Source of the animation](presentation/index.html): a self-contained canvas page that can export itself to MP4 in Edge or Chrome. Every number it shows comes from this repository's own build.
+
+### Dashboard at a glance
+
+<p align="center"><img src="docs/assets/dashboard-kpis.svg" alt="Revenue Analytics KPI dashboard" width="100%"></p>
+
+<p align="center"><sub>Every number comes from this repository's synthetic data and own build.</sub></p>
+
+**Jump to:** [Questions answered](#what-it-answers) | [KPIs](#sample-kpi-snapshot-synthetic-data) | [Architecture](#architecture) | [Run it](#run-it-locally-in-5-minutes) | [CI gates](#quality-gates-ci)
 
 ## Why this project
 
